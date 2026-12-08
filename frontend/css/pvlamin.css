@@ -32,3 +32,25 @@ th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
 .main-pad{padding-bottom:72px}
 .brand{font-weight:700;color:var(--accent);margin-right:8px}
 
+
+/* ---- pv03 叠片锁：灯态/示忙/画布 ---- */
+.chip.bad{border-color:#d9534f;color:#e06a66}
+.lamp-chip{display:inline-block;padding:3px 10px;border-radius:999px;border:1px solid currentColor;font-size:12px;font-weight:700;white-space:nowrap}
+.lamp-green{color:#46b878;background:#46b8781f}
+.lamp-amber{color:#d08a5a;background:#d08a5a1f}
+.lamp-red{color:#e06a66;background:#d9534f26}
+.lamp-gray{color:var(--muted);background:#00000022}
+.stack-busy-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.stack-link{margin-left:auto;font-size:12px;color:var(--accent);text-decoration:none;white-space:nowrap}
+.stack-detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:10px 0}
+.stack-kv{background:#00000022;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.5}
+.stack-kv b{display:block;color:var(--muted);font-size:11px;font-weight:400;margin-bottom:2px}
+.stack-reasons{margin:6px 0 10px;padding-left:20px;font-size:13px;line-height:1.7}
+.stack-reasons li{margin:2px 0}
+.stack-forms{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.stack-forms h3{margin:0;font-size:14px;grid-column:1/-1;color:var(--accent)}
+.busy-strip-card{padding:10px 14px}
+.busy-strip-card h2{margin:0 0 8px;font-size:15px}
+.stack-ledger-wrap{overflow-x:auto;margin:6px 0}
+.stack-ledger-wrap table{font-size:12px}
+@media(max-width:760px){.stack-forms{grid-template-columns:1fr}.stack-link{margin-left:0}}

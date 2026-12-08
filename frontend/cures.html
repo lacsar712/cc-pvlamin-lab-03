@@ -19,6 +19,19 @@
       <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
       <div id="data-table"></div>
     </section>
+    <section class="card" id="cure-canvas-card">
+      <div class="card-head">
+        <h2>固化依赖画布 · 起跑冻结读集合（pv03）</h2>
+        <button type="button" id="btn-canvas-refresh">刷新画布</button>
+      </div>
+      <p class="muted">固化温区席服务只认开跑瞬间冻结叠片（<code>lam_stack_freeze</code>）：运行中黄·示忙且不齐套，主档被活改偷改导致与冻结不符时红·对账不符，腔体结案且同源才绿·可进入固化；乙路影子意图只作审计清单，永不进入正式读轨，结案后进只读归档。</p>
+      <div id="cure-stack-strip"></div>
+      <div class="row" style="margin-top:10px">
+        <label>画布引用（批号 / 批次ID）<input id="canvas-ref" type="text" value="LAM-RUN-STACK" placeholder="LAM-RUN-STACK 或批次 id" /></label>
+        <button type="button" id="btn-canvas-load">载入固化依赖画布</button>
+      </div>
+      <div id="cure-canvas-box" class="stack-detail" style="margin-top:10px"></div>
+    </section>
     <section class="card">
       <h2>本工序写入</h2>
       <form id="action-form" class="grid-form" data-write-only>

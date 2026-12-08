@@ -39,6 +39,8 @@ def create_item(payload: dict[str, Any], actor: str) -> dict[str, Any]:
     cols = ['batch_no', 'layout_no', 'stack_pcs', 'status', 'note', 'actor', 'created_at', 'updated_at']
     values = [data.get(c) for c in cols]
     ph = ", ".join("?" for _ in cols)
+    from services import lamstack
+    from services.rules import RUNNING_STATUSES
     with connect() as conn:
         cur = conn.execute(
             "INSERT INTO lamin_batch (" + ", ".join(cols) + ") VALUES (" + ph + ")",
@@ -46,6 +48,16 @@ def create_item(payload: dict[str, Any], actor: str) -> dict[str, Any]:
         )
         conn.commit()
         item_id = int(cur.lastrowid)
+        # pv03：建档即跑态（如直接以升温中写入）时，起跑冻结边与主档同事务写定
+        if str(data.get("status")) in RUNNING_STATUSES:
+            row_for_freeze = {
+                "id": item_id,
+                "batch_no": data.get("batch_no"),
+                "layout_no": data.get("layout_no"),
+                "stack_pcs": data["stack_pcs"],
+            }
+            lamstack.start_run_in_txn(conn, row_for_freeze, actor=actor or "system")
+            conn.commit()
     audit("lamin_batch", item_id, "create", "层压批写入", actor)
     item = get_item(item_id)
     if not item:
@@ -61,13 +73,45 @@ def update_status(item_id: int, status: str, actor: str) -> dict[str, Any]:
     old = get_item(item_id)
     if not old:
         raise ValueError("记录不存在")
-    with connect() as conn:
-        conn.execute(
-            "UPDATE lamin_batch SET status=?, updated_at=? WHERE id=?",
-            (status, now_iso(), item_id),
-        )
-        conn.commit()
+    # pv03：状态推进与起跑冻结/腔体结案在同一写锁+同一事务内完成，
+    # 保证“主边叠片计数与冻结血缘边同写不动”、并发状态切换冻结只写一次。
+    from services import lamstack
+    from services.rules import CAVITY_CLOSED_STATUSES, RUNNING_STATUSES
+
+    freeze_edge = None
+    close_info = None
+    with lamstack.write_lock():
+        conn = connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute("SELECT * FROM lamin_batch WHERE id=?", (item_id,)).fetchone()
+            if row is None:
+                raise ValueError("记录不存在")
+            old_status = str(row["status"])
+            conn.execute(
+                "UPDATE lamin_batch SET status=?, updated_at=? WHERE id=?",
+                (status, now_iso(), item_id),
+            )
+            if status in RUNNING_STATUSES and old_status not in RUNNING_STATUSES:
+                freeze = lamstack.start_run_in_txn(conn, row, actor=actor)
+                freeze_edge = freeze.get("lineage_edge")
+            if status in CAVITY_CLOSED_STATUSES:
+                close_info = lamstack.close_cavity_in_txn(conn, item_id, actor=actor)
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
     audit("lamin_batch", item_id, "status", transition_note("lamin_batch", str(old.get("status")), status), actor)
+    if freeze_edge:
+        audit("lamin_batch", item_id, "stack_freeze", freeze_edge, actor)
+    if close_info and close_info.get("closed"):
+        audit(
+            "lamin_batch", item_id, "cavity_close",
+            f"freeze={close_info.get('freeze_id')} archived_shadows={close_info.get('archived_shadows')}",
+            actor,
+        )
     item = get_item(item_id)
     if not item:
         raise ValueError("记录不存在")

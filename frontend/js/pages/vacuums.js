@@ -7,10 +7,13 @@
     PV.renderTable(document.getElementById("data-table"), rows.items || [], ["id", "status", "note"]);
     const sum = await PV.get(api + "/summary");
     document.getElementById("summary-box").textContent = JSON.stringify(sum, null, 2);
+    PV.stackBusy && PV.stackBusy("stack-busy-strip");
   }
   function bind() {
     PV.wireChrome();
     document.getElementById("btn-refresh").onclick = () => refresh().catch((e) => PV.flash(e, true));
+    const stripBtn = document.getElementById("btn-stack-strip-refresh");
+    if (stripBtn) stripBtn.onclick = () => PV.stackBusy("stack-busy-strip");
     document.getElementById("action-form").onsubmit = async (e) => {
       e.preventDefault();
       try {

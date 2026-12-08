@@ -19,6 +19,14 @@
       <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
       <div id="data-table"></div>
     </section>
+    <section class="card busy-strip-card" id="stack-busy-card">
+      <div class="card-head">
+        <h2>叠片锁同步示忙（pv03 · 边框封装）</h2>
+        <button type="button" id="btn-stack-strip-refresh">刷新叠片锁态</button>
+      </div>
+      <p class="muted">边框封装按冻结叠片批次随主链流转；叠片锁在跑态锁写、对账不符挂红期间，本页示忙条与层压批册/固化画布/闸机保持同一灯态。</p>
+      <div id="stack-busy-strip" class="stack-busy-strip">加载叠片锁态…</div>
+    </section>
     <section class="card">
       <h2>本工序写入</h2>
       <form id="action-form" class="grid-form" data-write-only>

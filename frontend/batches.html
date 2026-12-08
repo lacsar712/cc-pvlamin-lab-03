@@ -19,6 +19,34 @@
       <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
       <div id="data-table"></div>
     </section>
+    <section class="card" id="stack-lock-card">
+      <div class="card-head">
+        <h2>叠片锁 · 起跑冻结与影子账册（pv03）</h2>
+        <button type="button" id="btn-stack-refresh">刷新锁态</button>
+      </div>
+      <p class="muted">层压跑起来后叠片字段锁写：甲路改主档在同事务被挡回（主表叠片与冻结血缘边不动，理由写回本详情）；乙路改数意图入旁路账册、双写影子叠片包（主轨不动）；固化温区只认起跑冻结读集合，影子结案后进只读归档。层压队列 / 叠片策略附页 / 固化依赖画布同步示忙。</p>
+      <div id="stack-board"></div>
+      <div class="row" style="margin-top:10px">
+        <label>批次ID<input id="stack-batch-id" type="number" min="1" placeholder="层压批 id（或点表内“载入”）" /></label>
+        <button type="button" id="btn-stack-load">载入层压详情</button>
+      </div>
+      <div id="stack-detail" class="stack-detail"></div>
+      <div class="stack-forms">
+        <form id="stack-edit-form" class="grid-form" data-write-only>
+          <h3>甲路 · 主档叠片改数（跑态提交将 409 同事务挡回）</h3>
+          <label>新叠片数<input name="stack_pcs" type="number" step="0.1" required /></label>
+          <label>期望值 expected_pcs（可选 CAS）<input name="expected_pcs" type="number" step="0.1" /></label>
+          <label>改动理由<input name="reason" type="text" placeholder="值班改数理由" /></label>
+          <button type="submit" data-write-only>提交主档改数</button>
+        </form>
+        <form id="stack-intent-form" class="grid-form" data-write-only>
+          <h3>乙路 · 改数意图（旁路账册 + 影子包双写，主轨不动）</h3>
+          <label>意图叠片数<input name="stack_pcs" type="number" step="0.1" required /></label>
+          <label>意图理由<input name="reason" type="text" placeholder="改数意图/核对依据" /></label>
+          <button type="submit" data-write-only>登记影子意图</button>
+        </form>
+      </div>
+    </section>
     <section class="card">
       <h2>本工序写入</h2>
       <form id="action-form" class="grid-form" data-write-only>

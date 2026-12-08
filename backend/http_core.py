@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from importlib import import_module
 from pathlib import Path
 import os
@@ -128,6 +129,118 @@ def handle(method: str, path: str, body: dict | None, cookies: dict, headers: di
         except PermissionError:
             return json_bytes({"error": "未登录"}, 401) + (None, None, None)
         return json_bytes(gate.board()) + (None, None, None)
+
+    # ---- pv03 叠片活参治理：冻结血缘 / 甲路锁写挡回 / 乙路影子双写 / 固化画布 ----
+    from services import lamstack as _lamstack
+    from services.cures_svc import stack_canvas as _cure_stack_canvas
+
+    def _lam_respond(payload: dict, status: int = 200):
+        return json_bytes(payload, status) + (None, None, None)
+
+    def _lam_unauth():
+        return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+
+    def _lam_forbidden(e: PermissionError):
+        return json_bytes({"error": str(e)}, 403) + (None, None, None)
+
+    def _lam_error(exc: Exception):
+        if isinstance(exc, _lamstack.LamStackError):
+            return _lam_respond(
+                {"error": str(exc), "code": exc.code, **(exc.payload or {})}, exc.status
+            )
+        return _lam_respond({"error": str(exc)}, 400)
+
+    if method == "GET" and path in ("/api/lamstack/locks", "/api/lamstack/board", "/api/gate/stack-board"):
+        try:
+            require_login(req)
+        except PermissionError:
+            return _lam_unauth()
+        return _lam_respond(_lamstack.stack_board())
+
+    if method == "GET" and path == "/api/lamstack/archive":
+        try:
+            require_login(req)
+        except PermissionError:
+            return _lam_unauth()
+        bid_raw = req.query.get("batch_id")
+        try:
+            bid = int(bid_raw) if bid_raw else None
+        except (TypeError, ValueError):
+            bid = None
+        return _lam_respond({"items": _lamstack.list_archived_shadows(bid)})
+
+    if method == "GET" and path == "/api/lamstack/layout":
+        try:
+            require_login(req)
+        except PermissionError:
+            return _lam_unauth()
+        return _lam_respond(_lamstack.stack_view_for_layout(req.query.get("layout_no") or ""))
+
+    if method == "GET" and path in ("/api/lamstack/canvas", "/api/cures/stack-canvas", "/api/cures/readiness"):
+        try:
+            require_login(req)
+        except PermissionError:
+            return _lam_unauth()
+        q = req.query
+        bid_raw = q.get("batch_id")
+        try:
+            bid = int(bid_raw) if bid_raw else None
+        except (TypeError, ValueError):
+            bid = None
+        bno = q.get("batch_no") or q.get("ref") or ""
+        return _lam_respond(_cure_stack_canvas(batch_no=bno, batch_id=bid))
+
+    m_lam_detail = re.fullmatch(r"/api/lamstack/batch/(\d+)", path)
+    if method == "GET" and m_lam_detail:
+        try:
+            require_login(req)
+        except PermissionError:
+            return _lam_unauth()
+        try:
+            return _lam_respond(_lamstack.batch_detail(int(m_lam_detail.group(1))))
+        except ValueError as e:
+            return _lam_respond({"error": str(e)}, 404)
+
+    m_batch_one = re.fullmatch(r"/api/batches/(\d+)", path)
+    if method == "GET" and m_batch_one:
+        try:
+            require_login(req)
+        except PermissionError:
+            return _lam_unauth()
+        from services import batches_svc as _batches_svc
+        item = _batches_svc.get_item(int(m_batch_one.group(1)))
+        if not item:
+            return _lam_respond({"error": "记录不存在"}, 404)
+        return _lam_respond({"item": item})
+
+    m_stack_write = re.fullmatch(r"/api/batches/(\d+)/(stack|stack-intent|stack-shadow|stack-ledger)", path)
+    if method == "POST" and m_stack_write:
+        try:
+            u = require_write(req)
+        except PermissionError as e:
+            return _lam_forbidden(e)
+        bid = int(m_stack_write.group(1))
+        kind = m_stack_write.group(2)
+        payload = body or {}
+        pcs = payload.get("stack_pcs") if payload.get("stack_pcs") is not None else payload.get("to_pcs")
+        try:
+            if kind == "stack":
+                res = _lamstack.update_master_stack(
+                    bid, pcs, u["username"],
+                    reason=payload.get("reason"), expected_pcs=payload.get("expected_pcs"),
+                    request_id=payload.get("request_id"), operator=payload.get("operator"),
+                )
+            else:
+                res = _lamstack.record_intent(
+                    bid, pcs, u["username"],
+                    reason=payload.get("reason"), request_id=payload.get("request_id"),
+                    operator=payload.get("operator"),
+                )
+            return _lam_respond({"item": res, "detail": _lamstack.batch_detail(bid)})
+        except _lamstack.LamStackError as e:
+            return _lam_error(e)
+        except ValueError as e:
+            return _lam_respond({"error": str(e)}, 400)
 
     from services import API_MAP
     for slug, modname in API_MAP.items():

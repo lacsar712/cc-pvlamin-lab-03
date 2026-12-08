@@ -19,6 +19,19 @@
       <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
       <div id="data-table"></div>
     </section>
+    <section class="card" id="stack-layout-card">
+      <div class="card-head">
+        <h2>叠片策略附页 · 串焊排版冻结层数（pv03）</h2>
+        <button type="button" id="btn-layout-refresh">刷新附页</button>
+      </div>
+      <p class="muted">串焊排版只展示与该排版关联层压批的<b>起跑冻结叠片数</b>（正式读轨 <code>lam_stack_freeze</code>）；运行中登记的改数意图只进旁路账册与影子包，<b>不显示为虚构新层数</b>，结案后影子进只读归档。</p>
+      <div id="stack-busy-strip"></div>
+      <div class="row" style="margin-top:10px">
+        <label>排版键 layout_no<input id="layout-no" type="text" value="LAYO-LAMRUN" placeholder="LAYO-LAMRUN" /></label>
+        <button type="button" id="btn-layout-load">载入叠片策略附页</button>
+      </div>
+      <div id="layout-view-box" class="stack-detail" style="margin-top:10px"></div>
+    </section>
     <section class="card">
       <h2>本工序写入</h2>
       <form id="action-form" class="grid-form" data-write-only>

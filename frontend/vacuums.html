@@ -19,6 +19,14 @@
       <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
       <div id="data-table"></div>
     </section>
+    <section class="card busy-strip-card" id="stack-busy-card">
+      <div class="card-head">
+        <h2>叠片锁同步示忙（pv03 · 抽真空段）</h2>
+        <button type="button" id="btn-stack-strip-refresh">刷新叠片锁态</button>
+      </div>
+      <p class="muted">层压跑起来后叠片字段锁写；本页与层压批册、固化依赖画布、层压闸机共用同一冻结血缘真相，运行中同步示忙，主档与冻结不符时同步示红。</p>
+      <div id="stack-busy-strip" class="stack-busy-strip">加载叠片锁态…</div>
+    </section>
     <section class="card">
       <h2>本工序写入</h2>
       <form id="action-form" class="grid-form" data-write-only>

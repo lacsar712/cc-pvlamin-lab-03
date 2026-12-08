@@ -102,6 +102,22 @@ def page_bundle() -> dict[str, Any]:
     }
 
 
+def stack_canvas(batch_no: str = "", batch_id: int | None = None) -> dict[str, Any]:
+    """pv03 固化依赖画布：固化温区席只认层压开跑瞬间冻结的叠片读集合。
+
+    活改主档（对账不符）报红、层压运行中示忙报黄、腔体结案且同源才亮绿；
+    旁路影子意图只作审计清单，绝不进入 ``cure_read_stack_pcs``。
+    """
+    from services import lamstack
+    return lamstack.cure_canvas(batch_id=batch_id, batch_no=batch_no or None, ref=batch_no or None)
+
+
+def stack_board() -> dict[str, Any]:
+    """固化曲线屏侧的叠片齐套总览（与层压闸机同源）。"""
+    from services import lamstack
+    return lamstack.stack_board()
+
+
 def pvlamin_check_01() -> str:
     """值班核对 1：固化温区与邻工序对照，防止同皮填槽。"""
     s = summarize()

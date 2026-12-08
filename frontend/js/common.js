@@ -70,7 +70,12 @@ window.PV = {
       body: JSON.stringify(body || {})
     });
     const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(data.error || ("HTTP " + r.status));
+    if (!r.ok) {
+      const err = new Error((data && data.error) || ("HTTP " + r.status));
+      err.status = r.status;
+      err.data = data || {};
+      throw err;
+    }
     return data;
   },
   async api(method, url, body) {
@@ -95,3 +100,45 @@ window.PV = {
   }
 };
 PV.wireChrome();
+
+// ---- pv03 叠片锁：跨页同步示忙/灯态公共件 ----
+PV.esc = function (s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+};
+
+PV.lampChip = function (lamp, text) {
+  const label = text || ({
+    green: "绿·可进入固化",
+    amber: "黄·示忙",
+    red: "红·对账不符",
+    gray: "灰·未开跑",
+  }[lamp] || String(lamp || "?"));
+  return `<span class="lamp-chip lamp-${PV.esc(lamp || "gray")}">${PV.esc(label)}</span>`;
+};
+
+// 抽真空/EL/边框等巡游页顶部的叠片锁同步示忙条（只读总览，数据源与层压批册/固化画布/闸机同源）
+PV.stackBusy = async function (elId) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  try {
+    const b = await PV.get("/api/lamstack/locks");
+    if (!b || !b.total_batches) {
+      el.innerHTML = '<span class="muted">叠片锁：暂无层压批</span>';
+      return;
+    }
+    const parts = [
+      PV.lampChip(b.lamp, `叠片锁总灯 ${b.lamp}`),
+      `<span class="chip ${b.locked_count ? "warn" : "ok"}">运行锁写 ${b.locked_count}</span>`,
+    ];
+    if (b.mismatch_count) parts.push(`<span class="chip bad">叠片对账不符 ${b.mismatch_count}</span>`);
+    if (b.active_shadow_count) parts.push(`<span class="chip warn">影子意图 ${b.active_shadow_count}</span>`);
+    if (b.blocked_count) parts.push(`<span class="chip">锁写挡回 ${b.blocked_count}</span>`);
+    parts.push('<a class="stack-link" href="/batches.html#stack-lock-card">层压批叠片锁 →</a>');
+    el.innerHTML = `<div class="stack-busy-row">${parts.join("")}</div>`;
+  } catch (e) {
+    el.innerHTML = `<span class="muted">叠片锁态加载失败：${PV.esc(e.message || e)}</span>`;
+  }
+};
+
